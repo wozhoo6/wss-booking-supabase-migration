@@ -11,5 +11,5 @@ supabase/.branches/
 __pycache__/
 *.pyc
 
-# Env of nested clone
-wss-clinic-referrals-2/.env
+# Nested clone of this repo
+wss-clinic-referrals-2/
