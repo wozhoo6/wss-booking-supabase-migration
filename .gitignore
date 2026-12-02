@@ -10,3 +10,6 @@ supabase/.branches/
 # Python
 __pycache__/
 *.pyc
+
+# Env of nested clone
+wss-clinic-referrals-2/.env

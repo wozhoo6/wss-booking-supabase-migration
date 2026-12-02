@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WSS Clinic Referrals ERD</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --panel: #ffffff; --ink: #1c2230; --muted: #667085; --line: #d5d9e2;
+    --scraped: #2f6fed; --wss: #1e9e6a; --funnel: #e8782a; --system: #6b7280;
+    --fk: #2f6fed; --soft: #d9731f; --gen: #8b5cf6;
+    --row-hover: rgba(47,111,237,.08);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #11141b; --panel: #1a1f2a; --ink: #e6e9f0; --muted: #98a2b3; --line: #2c3342;
+      --scraped: #6b9bff; --wss: #45c690; --funnel: #f29a5c; --system: #9aa3b2;
+      --fk: #6b9bff; --soft: #f29a5c; --gen: #b69cff;
+      --row-hover: rgba(107,155,255,.12);
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  header, main { max-width: 1240px; margin: 0 auto; padding: 0 16px; }
+  header { padding-top: 28px; }
+  h1 { font-size: 24px; margin: 0 0 4px; }
+  .sub { color: var(--muted); margin: 0 0 16px; }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center;
+         background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+         padding: 10px 14px; margin-bottom: 14px; font-size: 13px; }
+  .key { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); }
+  .sw { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+  .ln { width: 26px; height: 0; border-top: 2px solid; display: inline-block; }
+  .ln.d { border-top-style: dashed; } .ln.t { border-top-style: dotted; }
+  label { cursor: pointer; display: inline-flex; gap: 6px; align-items: center; }
+  .wrap { background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+          overflow: auto; }
+  svg { display: block; }
+  .tbl { transition: opacity .15s; }
+  .tbl .box { fill: var(--panel); stroke: var(--line); stroke-width: 1.2; }
+  .tbl .head { stroke: none; }
+  .tbl text { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 11.5px; fill: var(--ink); }
+  .tbl text.title { font-family: system-ui, sans-serif; font-weight: 700; font-size: 13px; fill: #fff; }
+  .tbl text.type { fill: var(--muted); }
+  .tbl text.flag { font-size: 9.5px; font-weight: 700; }
+  .tbl .sep { stroke: var(--line); stroke-width: .6; }
+  .tbl .rowhl { fill: transparent; }
+  .tbl:hover .box { stroke: var(--ink); }
+  .rel { fill: none; stroke-width: 1.6; transition: opacity .15s; }
+  .rel.fk { stroke: var(--fk); }
+  .rel.soft { stroke: var(--soft); stroke-dasharray: 6 4; }
+  .rel.gen { stroke: var(--gen); stroke-dasharray: 2 4; }
+  .card { font: 700 11px system-ui, sans-serif; }
+  .card.fk { fill: var(--fk); } .card.soft { fill: var(--soft); } .card.gen { fill: var(--gen); }
+  .dim { opacity: .14; }
+  .hide-soft .soft-g { display: none; }
+  .group-label { font: 700 12px system-ui, sans-serif; fill: var(--muted); letter-spacing: .08em; text-transform: uppercase; }
+  main section { margin: 22px 0; }
+  h2 { font-size: 17px; margin: 0 0 8px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px; }
+  .card-t { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; }
+  .card-t b { font-family: ui-monospace, Consolas, monospace; font-size: 13px; }
+  .card-t p { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+  .pill { font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 99px; color: #fff; margin-left: 6px; vertical-align: 1px; }
+  code { font-family: ui-monospace, Consolas, monospace; font-size: 12.5px; }
+  footer { max-width: 1240px; margin: 0 auto; padding: 8px 16px 40px; color: var(--muted); font-size: 12.5px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>WSS Clinic Referrals — Entity Relationship Diagram</h1>
+  <p class="sub">Supabase / Postgres schema built from <code>supabase/migrations</code> (through <code>20261125000001_disable_places</code>). Hover a table to isolate its relationships.</p>
+  <div class="bar">
+    <span class="key"><span class="sw" style="background:var(--scraped)"></span>Scraped / imported</span>
+    <span class="key"><span class="sw" style="background:var(--wss)"></span>WSS-owned (priority &amp; admin overrides)</span>
+    <span class="key"><span class="sw" style="background:var(--funnel)"></span>Referral funnel &amp; bookings</span>
+    <span class="key"><span class="sw" style="background:var(--system)"></span>System / monitoring</span>
+    <span class="key"><span class="ln" style="color:var(--fk)"></span>Foreign key</span>
+    <span class="key"><span class="ln d" style="color:var(--soft)"></span>Soft link (no FK, by value)</span>
+    <span class="key"><span class="ln t" style="color:var(--gen)"></span>Counter mints id</span>
+    <label><input type="checkbox" id="softToggle" checked> Show soft links</label>
+  </div>
+</header>
+
+<main>
+  <div class="wrap"><svg id="erd" role="img" aria-label="Entity relationship diagram of the WSS clinic referrals database"></svg></div>
+
+  <section>
+    <h2>What each part does</h2>
+    <div class="grid">
+      <div class="card-t"><b>import_batches</b><span class="pill" style="background:var(--scraped)">scraped</span>
+        <p>One row per scraper file loaded (Texas = batch 1). Tracks status and insert/update counts; every scraped row points back to the batch that created and last touched it.</p></div>
+      <div class="card-t"><b>clinics</b><span class="pill" style="background:var(--scraped)">scraped</span>
+        <p>Registered NPI organisation locations. Unique on <code>(npi, address1, address2, zip)</code>.</p></div>
+      <div class="card-t"><b>clinic_addresses</b><span class="pill" style="background:var(--scraped)">scraped</span>
+        <p>Google Places results per clinic — the public address table. Holds coordinates (geography point), parsed city/state/zip, hours text, description and <code>is_disabled</code>.</p></div>
+      <div class="card-t"><b>clinic_hours</b><span class="pill" style="background:var(--scraped)">scraped</span>
+        <p>One row per open period per address; closed days have no row, lunch breaks are two rows.</p></div>
+      <div class="card-t"><b>dermatologists / assignments</b><span class="pill" style="background:var(--scraped)">scraped</span>
+        <p>Individual doctors, linked many-to-many to clinics by <code>assignments</code> with a high/medium confidence level.</p></div>
+      <div class="card-t"><b>address_priority</b><span class="pill" style="background:var(--wss)">WSS</span>
+        <p>Optional sponsored/pinned rank for an address. No row means normal ranking.</p></div>
+      <div class="card-t"><b>place_* overrides</b><span class="pill" style="background:var(--wss)">WSS</span>
+        <p>Admin edits keyed by Google <code>place_id</code> so re-imports never touch them. Scraped data always wins; overrides are only a fallback when the scraped value is empty.</p></div>
+      <div class="card-t"><b>referral_interactions</b><span class="pill" style="background:var(--funnel)">funnel</span>
+        <p>Append-only event log (viewed, phone/website/map/appointment clicked, booking requested). <code>place_id</code>/<code>address_id</code> are not FKs so history survives re-imports.</p></div>
+      <div class="card-t"><b>booking_requests / booking_request_times</b><span class="pill" style="background:var(--funnel)">funnel</span>
+        <p>A visitor asks WSS to book a clinic visit and offers three preferred times (one row each). Status moves new → contacting_clinic → booked → attended / no_show / cancelled / closed.</p></div>
+      <div class="card-t"><b>referral_counters / booking_counters</b><span class="pill" style="background:var(--funnel)">funnel</span>
+        <p>Per-year counters that mint collision-free <code>REF-YYYY-######</code> and <code>BKG-YYYY-######</code> ids.</p></div>
+      <div class="card-t"><b>admin_users, scan_events, private.*</b><span class="pill" style="background:var(--system)">system</span>
+        <p><code>admin_users</code> links to Supabase Auth; <code>scan_events</code> is anonymous per-scan monitoring; <code>private.admin_settings</code> and <code>private.scan_ingest_settings</code> hold hashed keys.</p></div>
+      <div class="card-t"><b>Views (not drawn)</b>
+        <p><code>places</code> (one row per unique Google place, enabled only), <code>places_all</code>, <code>place_registered_clinics</code> and <code>place_dermatologists</code> (merges scraped doctors with manual links, minus hidden ones).</p></div>
+    </div>
+  </section>
+</main>
+<footer>
+  Not drawn: the <code>staging</code> schema (<code>stg_clinics</code>, <code>stg_clinic_addresses</code>, <code>stg_dermatologists</code>, <code>stg_assignments</code>, <code>stg_clinic_hours</code>), which only the import loader uses.
+  A Teams-notify trigger on <code>booking_request_times</code> posts new bookings to a Power Automate flow; it adds no table.
+</footer>
+
+<script>
+(function () {
+  var W = 262, HEAD = 30, ROW = 19, PAD_B = 6;
+  var C = { scraped: "var(--scraped)", wss: "var(--wss)", funnel: "var(--funnel)", system: "var(--system)" };
+
+  // name, group, x, y, rows: [col, type, flags]  flags: PK FK UQ GEN
+  var T = [
+    ["import_batches", "scraped", 20, 40, [
+      ["batch_id", "int identity", "PK"], ["region", "text"], ["source_file", "text"], ["source_sha256", "text?"],
+      ["status", "text  pending|dry_run|committed|failed|reverted"], ["clinics_inserted / _updated", "int"],
+      ["addresses_inserted / _updated", "int"], ["dermatologists_ins / _upd", "int"], ["assignments_inserted", "int"],
+      ["hours_inserted / hours_deleted", "int"], ["skipped_no_google", "int"], ["notes", "text?"], ["imported_at", "timestamptz"]]],
+    ["clinics", "scraped", 20, 360, [
+      ["clinic_id", "int identity", "PK"], ["npi", "text", "UQ"], ["name", "text"], ["address1", "text", "UQ"],
+      ["address2", "text", "UQ"], ["city", "text"], ["state", "text"], ["zip", "text", "UQ"], ["phone", "text"],
+      ["first_batch_id", "int", "FK"], ["last_batch_id", "int", "FK"]]],
+    ["dermatologists", "scraped", 20, 680, [
+      ["npi", "text", "PK"], ["name", "text"], ["address1 / address2", "text"], ["city / state / zip", "text"],
+      ["phone", "text"], ["first_seen", "date"], ["last_seen", "date"], ["first_batch_id", "int", "FK"],
+      ["last_batch_id", "int", "FK"]]],
+
+    ["clinic_addresses", "scraped", 350, 40, [
+      ["address_id", "int identity", "PK"], ["clinic_id", "int", "FK"], ["place_id", "text", "UQ"],
+      ["place_name", "text"], ["address", "text"], ["lat / lng", "double"], ["location", "geography(Point)", "GEN"],
+      ["city", "text (parsed)", "GEN"], ["place_state", "text (parsed)", "GEN"], ["zip", "text (parsed)", "GEN"],
+      ["phone", "text"], ["website", "text"], ["rating", "real?"], ["review_count", "int?"],
+      ["business_status", "text?"], ["result_rank", "int"], ["matches_registered", "int 0|1"], ["name_match", "bool?"],
+      ["hours_text", "text?"], ["hours_fetched_at", "date?"], ["description", "text?"],
+      ["description_fetched_at", "date?"], ["is_disabled", "bool default false"], ["first_batch_id", "int", "FK"],
+      ["last_batch_id", "int", "FK"], ["search_query / searched_at", "text / timestamptz"]]],
+    ["assignments", "scraped", 350, 680, [
+      ["npi", "text", "PK FK"], ["clinic_id", "int", "PK FK"], ["confidence", "text  high|medium"],
+      ["derm_name", "text"], ["clinic_name", "text"], ["first_batch_id", "int", "FK"]]],
+
+    ["clinic_hours", "scraped", 680, 40, [
+      ["hour_id", "int identity", "PK"], ["address_id", "int", "FK"], ["day_of_week", "int 0-6"],
+      ["open_time", "time", "UQ"], ["close_day_of_week", "int 0-6"], ["close_time", "time"], ["fetched_at", "date"]]],
+    ["address_priority", "wss", 680, 230, [
+      ["address_id", "int", "PK FK"], ["priority_rank", "int > 0"], ["note", "text?"],
+      ["created_at", "timestamptz"], ["updated_at", "timestamptz"]]],
+    ["place_overrides", "wss", 680, 380, [
+      ["place_id", "text", "PK"], ["description", "text? (≤2000)"], ["website", "text? (http/https)"],
+      ["phone", "text?"], ["hours_text", "text? (generated on save)"], ["updated_at", "timestamptz"]]],
+    ["place_hours_overrides", "wss", 680, 540, [
+      ["hour_id", "int identity", "PK"], ["place_id", "text", "UQ"], ["day_of_week", "int 0-6"],
+      ["open_time", "time"], ["close_day_of_week", "int 0-6"], ["close_time", "time"]]],
+    ["place_dermatologist_links", "wss", 680, 690, [
+      ["link_id", "int identity", "PK"], ["place_id", "text"], ["name", "text"], ["npi", "text? (10 digits)"],
+      ["created_at", "timestamptz"]]],
+    ["place_dermatologist_hidden", "wss", 680, 820, [
+      ["place_id", "text", "PK"], ["npi", "text", "PK"]]],
+
+    ["referral_interactions", "funnel", 1010, 40, [
+      ["id", "uuid", "PK"], ["referral_id", "text  REF-YYYY-######"], ["screening_id", "text?"], ["session_id", "text?"],
+      ["address_id", "int?"], ["place_id", "text?"], ["place_name", "text?"],
+      ["interaction_type", "CLINIC_VIEWED|PHONE|WEBSITE|MAP|APPOINTMENT|BOOKING_REQUESTED"],
+      ["source", "text"], ["metadata", "jsonb"], ["search_location", "text?"], ["created_at", "timestamptz"]]],
+    ["booking_requests", "funnel", 1010, 330, [
+      ["id", "uuid", "PK"], ["reference", "text  BKG-YYYY-######", "UQ"], ["place_id", "text"], ["place_name", "text?"],
+      ["full_name", "text (2-100)"], ["phone", "text (7-30)"], ["email", "text (≤254)"],
+      ["status", "new|contacting_clinic|booked|attended|no_show|cancelled|closed"], ["admin_notes", "text? (≤2000)"],
+      ["referral_id", "text"], ["session_id", "text?"], ["search_location", "text?"],
+      ["created_at", "timestamptz"], ["updated_at", "timestamptz"]]],
+    ["booking_request_times", "funnel", 1010, 660, [
+      ["id", "uuid", "PK"], ["booking_request_id", "uuid", "FK"], ["slot_no", "smallint 1-3", "UQ"],
+      ["preferred_at", "timestamp (local, no tz)", "UQ"], ["preferred_until", "timestamp?"]]],
+
+    ["referral_counters", "funnel", 1340, 40, [["year", "int", "PK"], ["last_value", "int"]]],
+    ["booking_counters", "funnel", 1340, 130, [["year", "int", "PK"], ["last_value", "int"]]],
+    ["admin_users", "system", 1340, 230, [["user_id", "uuid → auth.users(id)", "PK FK"], ["created_at", "timestamptz"]]],
+    ["scan_events", "system", 1340, 330, [
+      ["id", "bigint identity", "PK"], ["created_at", "timestamptz"], ["status", "success|rejected|failed"],
+      ["top_condition", "text?"], ["urgency", "ROUTINE|URGENT|IMMEDIATE"], ["model", "text?"],
+      ["input_tokens", "int?"], ["output_tokens", "int?"], ["latency_ms", "int?"],
+      ["questions_answered", "smallint?"], ["error_code", "text?"]]],
+    ["private.admin_settings", "system", 1340, 600, [
+      ["id", "bool (single row)", "PK"], ["key_hash", "bytea (sha256)"], ["updated_at", "timestamptz"]]],
+    ["private.scan_ingest_settings", "system", 1340, 710, [
+      ["id", "bool (single row)", "PK"], ["token_hash", "bytea"]]]
+  ];
+
+  // [from, fromCol, to, toCol, kind, fromCard, toCard]
+  var R = [
+    ["clinics", "first_batch_id", "import_batches", "batch_id", "fk", "N", "1"],
+    ["dermatologists", "first_batch_id", "import_batches", "batch_id", "fk", "N", "1"],
+    ["clinic_addresses", "first_batch_id", "import_batches", "batch_id", "fk", "N", "1"],
+    ["assignments", "first_batch_id", "import_batches", "batch_id", "fk", "N", "1"],
+    ["clinic_addresses", "clinic_id", "clinics", "clinic_id", "fk", "N", "1"],
+    ["assignments", "npi", "dermatologists", "npi", "fk", "N", "1"],
+    ["assignments", "clinic_id", "clinics", "clinic_id", "fk", "N", "1"],
+    ["clinic_hours", "address_id", "clinic_addresses", "address_id", "fk", "N", "1"],
+    ["address_priority", "address_id", "clinic_addresses", "address_id", "fk", "1", "1"],
+    ["booking_request_times", "booking_request_id", "booking_requests", "id", "fk", "3", "1"],
+    ["place_overrides", "place_id", "clinic_addresses", "place_id", "soft", "N", "1"],
+    ["place_hours_overrides", "place_id", "place_overrides", "place_id", "soft", "N", "1"],
+    ["place_dermatologist_links", "place_id", "place_overrides", "place_id", "soft", "N", "1"],
+    ["place_dermatologist_hidden", "place_id", "clinic_addresses", "place_id", "soft", "N", "1"],
+    ["place_dermatologist_hidden", "npi", "dermatologists", "npi", "soft", "N", "1"],
+    ["referral_interactions", "place_id", "clinic_addresses", "place_id", "soft", "N", "1"],
+    ["booking_requests", "place_id", "clinic_addresses", "place_id", "soft", "N", "1"],
+    ["booking_requests", "referral_id", "referral_interactions", "referral_id", "soft", "N", "1"],
+    ["referral_counters", "year", "referral_interactions", "referral_id", "gen", "", ""],
+    ["booking_counters", "year", "booking_requests", "reference", "gen", "", ""]
+  ];
+
+  var NS = "http://www.w3.org/2000/svg";
+  function el(n, a, p) { var e = document.createElementNS(NS, n); for (var k in a) e.setAttribute(k, a[k]); if (p) p.appendChild(e); return e; }
+
+  var svg = document.getElementById("erd");
+  var linesG = el("g", {}, svg), tablesG = el("g", {}, svg);
+  var byName = {}, maxX = 0, maxY = 0;
+
+  T.forEach(function (t) {
+    var name = t[0], grp = t[1], x = t[2], y = t[3], rows = t[4];
+    var h = HEAD + rows.length * ROW + PAD_B;
+    var g = el("g", { "class": "tbl", "data-t": name }, tablesG);
+    el("rect", { "class": "box", x: x, y: y, width: W, height: h, rx: 7 }, g);
+    var hd = el("path", { "class": "head", fill: C[grp],
+      d: "M" + x + " " + (y + HEAD) + "V" + (y + 7) + "Q" + x + " " + y + " " + (x + 7) + " " + y +
+         "H" + (x + W - 7) + "Q" + (x + W) + " " + y + " " + (x + W) + " " + (y + 7) + "V" + (y + HEAD) + "Z" }, g);
+    var tt = el("text", { "class": "title", x: x + 10, y: y + 20 }, g); tt.textContent = name;
+    var rowY = {};
+    rows.forEach(function (r, i) {
+      var ry = y + HEAD + i * ROW;
+      if (i > 0) el("line", { "class": "sep", x1: x + 1, x2: x + W - 1, y1: ry, y2: ry }, g);
+      var flags = r[2] || "";
+      var nx = x + 10;
+      var key = el("text", { "class": "flag", x: x + 8, y: ry + 13.5 }, g);
+      if (flags) {
+        key.textContent = flags.replace(/GEN/, "ƒ");
+        key.setAttribute("fill", /PK/.test(flags) ? "var(--funnel)" : /FK/.test(flags) ? "var(--fk)" : /GEN/.test(flags) ? "var(--gen)" : "var(--muted)");
+        key.style.fill = key.getAttribute("fill");
+      }
+      var nm = el("text", { x: x + 38, y: ry + 13.5 }, g); nm.textContent = r[0];
+      var ty = el("text", { "class": "type", x: x + W - 8, y: ry + 13.5, "text-anchor": "end" }, g);
+      var tx = r[1]; if (tx.length > 26) tx = tx.slice(0, 25) + "…"; ty.textContent = tx;
+      if (r[1].length > 26) { var ti = el("title", {}, ty); ti.textContent = r[1]; }
+      rowY[r[0]] = ry + ROW / 2;
+    });
+    byName[name] = { x: x, y: y, h: h, rowY: rowY, g: g };
+    maxX = Math.max(maxX, x + W); maxY = Math.max(maxY, y + h);
+  });
+
+  // group captions
+  [["Scraped / imported data", 20, 22], ["WSS-owned", 680, 22], ["Referral funnel & bookings", 1010, 22], ["System", 1340, 22]]
+    .forEach(function (c) { var t = el("text", { "class": "group-label", x: c[1], y: c[2] }, svg); t.textContent = c[0]; });
+
+  var loopIdx = {};
+  function route(r) {
+    var a = byName[r[0]], b = byName[r[2]];
+    var y1 = a.rowY[r[1]], y2 = b.rowY[r[3]];
+    var d, x1, x2, cx1, cy1, cx2, cy2, end1, end2;
+    if (a.x === b.x) {                       // same column: loop out to the left
+      var k = (loopIdx[a.x] = (loopIdx[a.x] || 0) + 1);
+      var off = 14 + (k % 4) * 7;
+      x1 = a.x; x2 = b.x;
+      d = "M" + x1 + " " + y1 + "H" + (x1 - off) + "V" + y2 + "H" + x2;
+      end1 = [x1 - 9, y1 - 4, "end"]; end2 = [x2 - 9, y2 - 4, "end"];
+    } else if (b.x < a.x) {                  // target to the left
+      x1 = a.x; x2 = b.x + W;
+      var mx = x1 - 22 - ((a.y + y1) % 3) * 4;
+      d = "M" + x1 + " " + y1 + "H" + mx + "V" + y2 + "H" + x2;
+      end1 = [x1 - 9, y1 - 4, "end"]; end2 = [x2 + 9, y2 - 4, "start"];
+    } else {                                 // target to the right
+      x1 = a.x + W; x2 = b.x;
+      var mx2 = x1 + 22 + ((a.y + y1) % 3) * 4;
+      d = "M" + x1 + " " + y1 + "H" + mx2 + "V" + y2 + "H" + x2;
+      end1 = [x1 + 9, y1 - 4, "start"]; end2 = [x2 - 9, y2 - 4, "end"];
+    }
+    var g = el("g", { "class": "rel-g " + (r[4] === "soft" ? "soft-g" : ""), "data-a": r[0], "data-b": r[2] }, linesG);
+    el("path", { "class": "rel " + r[4], d: d }, g);
+    if (r[4] !== "gen") {
+      var c1 = el("text", { "class": "card " + r[4], x: end1[0], y: end1[1], "text-anchor": end1[2] }, g); c1.textContent = r[5];
+      var c2 = el("text", { "class": "card " + r[4], x: end2[0], y: end2[1], "text-anchor": end2[2] }, g); c2.textContent = r[6];
+    }
+    var ti = el("title", {}, g); ti.textContent = r[0] + "." + r[1] + " → " + r[2] + "." + r[3] +
+      (r[4] === "soft" ? " (soft link, not enforced)" : r[4] === "gen" ? " (counter mints this id)" : "");
+  }
+  R.forEach(route);
+
+  svg.setAttribute("viewBox", "0 0 " + (maxX + 30) + " " + (maxY + 30));
+  svg.setAttribute("width", maxX + 30); svg.setAttribute("height", maxY + 30);
+
+  // hover isolation
+  var rels = linesG.querySelectorAll(".rel-g"), tbls = tablesG.querySelectorAll(".tbl");
+  function isolate(name) {
+    var keep = {}; keep[name] = 1;
+    rels.forEach(function (g) {
+      var on = g.dataset.a === name || g.dataset.b === name;
+      g.classList.toggle("dim", !on);
+      if (on) { keep[g.dataset.a] = 1; keep[g.dataset.b] = 1; }
+    });
+    tbls.forEach(function (t) { t.classList.toggle("dim", !keep[t.dataset.t]); });
+  }
+  function clear() { rels.forEach(function (g) { g.classList.remove("dim"); }); tbls.forEach(function (t) { t.classList.remove("dim"); }); }
+  tbls.forEach(function (t) {
+    t.addEventListener("mouseenter", function () { isolate(t.dataset.t); });
+    t.addEventListener("mouseleave", clear);
+  });
+
+  document.getElementById("softToggle").addEventListener("change", function (e) {
+    document.querySelector(".wrap").classList.toggle("hide-soft", !e.target.checked);
+  });
+})();
+</script>
+</body>
+</html>
